@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鄧小平的改革開放之路模擬器</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Animate.css -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <style>
+        /* 模擬器主題樣式 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #85c1e9; /* 天藍色背景 */
+            background-image: radial-gradient(#ffffff33 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #1e3a8a;
+            scroll-behavior: smooth;
+        }
+
+        h1, h2, h3, .sims-title {
+            font-family: 'ZCOOL KuaiLe', 'Noto Sans TC', sans-serif;
+            letter-spacing: 1px;
+        }
+
+        /* 經典藍色 UI 面板 */
+        .sims-panel {
+            background: linear-gradient(135deg, #0c4a8e, #1a5eb5);
+            color: white;
+            border: 4px solid #ffffff;
+            border-radius: 20px;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.3), 0 8px 15px rgba(0,0,0,0.2);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .sims-panel-light {
+            background: #f0f8ff;
+            border: 4px solid #60a5fa;
+            border-radius: 20px;
+            padding: 1.5rem;
+            color: #1e3a8a;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* 綠色菱形指標 (Plumbob) */
+        .plumbob {
+            color: #52d053;
+            filter: drop-shadow(0 0 8px #52d053);
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        /* 需求條 (Need Bars) */
+        .need-container {
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.5);
+            padding: 4px;
+            margin-bottom: 8px;
+        }
+        .need-bar {
+            height: 12px;
+            border-radius: 6px;
+            transition: width 1s ease-in-out, background-color 1s;
+        }
+
+        /* 模擬器選項按鈕 */
+        .sims-btn {
+            background: linear-gradient(to bottom, #4cb8c4, #3cd3ad);
+            color: white;
+            border: 2px solid white;
+            border-radius: 20px;
+            font-weight: bold;
+            padding: 0.75rem 1.5rem;
+            box-shadow: 0 4px 0 #2b9e84;
+            transition: all 0.1s;
+            text-align: left;
+            width: 100%;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8), -1px -1px 1px rgba(0,0,0,0.3);
+        }
+        
+        .sims-btn:hover:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #2b9e84;
+            filter: brightness(1.1);
+        }
+
+        .sims-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* 未被選中的按鈕變灰 */
+        .sims-btn:disabled:not(.correct):not(.wrong) {
+            filter: grayscale(100%);
+            opacity: 0.6;
+            cursor: not-allowed;
+            box-shadow: 0 4px 0 #6b7280;
+        }
+
+        .sims-btn.correct {
+            background: linear-gradient(to bottom, #34d399, #10b981) !important;
+            box-shadow: 0 4px 0 #059669 !important;
+            filter: none !important;
+            opacity: 1 !important;
+        }
+
+        .sims-btn.wrong {
+            background: linear-gradient(to bottom, #f87171, #ef4444) !important;
+            box-shadow: 0 4px 0 #b91c1c !important;
+            filter: none !important;
+            opacity: 1 !important;
+        }
+
+        /* 思想切換動畫 */
+        .ideology-box {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .turned-on {
+            background-color: #10b981 !important;
+            color: white !important;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px #10b981;
+        }
+
+        /* 契約指紋蓋印 */
+        #contract-paper {
+            background: #fdf6e3;
+            background-image: url('https://www.transparenttextures.com/patterns/rice-paper.png');
+            border: 1px solid #d4c5b0;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.2);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+        }
+        .fingerprint {
+            position: absolute;
+            color: #dc2626;
+            font-size: 1.5rem;
+            opacity: 0.8;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            animation: stamp 0.2s ease-out forwards;
+        }
+        @keyframes stamp {
+            0% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+        }
+
+        /* 填字遊戲空格與詞庫按鈕 */
+        .blank-space {
+            display: inline-block;
+            min-width: 5rem;
+            height: 2rem;
+            border-bottom: 3px solid #60a5fa;
+            background-color: #eff6ff;
+            margin: 0 0.25rem;
+            cursor: pointer;
+            text-align: center;
+            border-radius: 0.25rem 0.25rem 0 0;
+            padding: 0 0.5rem;
+            color: #1e3a8a;
+            font-weight: bold;
+            line-height: 1.8rem;
+            transition: all 0.2s;
+        }
+
+        /* 修正小測詞庫按鈕顏色，確保高對比度 */
+        .word-btn {
+            background-color: #ffffff;
+            color: #1e3a8a !important; /* 深藍色字體 */
+            border: 2px solid #94a3b8;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            font-weight: 900 !important; /* 加粗字體 */
+        }
+        
+        .word-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            border-color: #3b82f6;
+            background-color: #f0f8ff;
+        }
+
+        /* 藍圖填寫空格 */
+        .bp-blank {
+            display: inline-block;
+            min-width: 4.5rem;
+            height: 1.8rem;
+            border-bottom: 2px dashed #ef4444;
+            background-color: #fef2f2;
+            margin: 0 0.25rem;
+            cursor: pointer;
+            text-align: center;
+            border-radius: 0.25rem 0.25rem 0 0;
+            padding: 0 0.5rem;
+            color: #b91c1c;
+            font-weight: bold;
+            line-height: 1.6rem;
+            transition: all 0.2s;
+        }
+
+        .step-hidden { display: none; opacity: 0; }
+        .step-visible { display: block; animation: fadeInUp 0.6s forwards; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #map { height: 450px; border-radius: 12px; border: 4px solid #fff; }
+    </style>
+</head>
+<body class="pb-20">
+
+    <!-- 頂部導航列 -->
+    <header class="bg-white/90 backdrop-blur shadow-md py-3 px-6 sticky top-0 z-50 flex justify-between items-center border-b-4 border-blue-400">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-diamond plumbob text-3xl"></i>
+            <h1 class="text-xl md:text-2xl font-bold text-blue-900 sims-title tracking-wider">鄧小平的改革開放之路模擬器</h1>
+        </div>
+        <div class="flex items-center gap-4">
+            <button onclick="jumpToQuiz()" 
+                    class="bg-blue-800 hover:bg-blue-700 text-white px-4 py-2 rounded-full text-sm font-bold shadow-md transition transform hover:scale-105 hidden sm:flex items-center">
+                <i class="fa-solid fa-bolt text-yellow-400 mr-2"></i>跳至終極小測
+            </button>
+            <div class="text-xs font-bold text-slate-500 text-right hidden md:block">
+                <div>模擬年份：<span class="text-blue-600 text-base">1978</span></div>
+                <div>活躍角色：<span class="text-blue-600 text-base">總設計師</span></div>
+            </div>
+            <!-- 大頭貼已移除 -->
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 mt-8">
+
+        <!-- 初始狀態面板 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="md:col-span-1 bg-white p-4 rounded-2xl shadow-lg border-4 border-slate-200">
+                <h3 class="font-bold text-center mb-3 text-slate-700"><i class="fa-solid fa-chart-pie mr-2"></i>國家初始需求</h3>
+                <div class="mb-2">
+                    <div class="flex justify-between text-xs font-bold mb-1"><span>國家經濟</span><span class="text-red-500">崩潰邊緣</span></div>
+                    <div class="need-container"><div id="bar-eco" class="need-bar bg-red-500" style="width: 10%;"></div></div>
+                </div>
+                <div class="mb-2">
+                    <div class="flex justify-between text-xs font-bold mb-1"><span>人民溫飽</span><span class="text-red-500">極度匱乏</span></div>
+                    <div class="need-container"><div id="bar-food" class="need-bar bg-red-500" style="width: 5%;"></div></div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1"><span>社會就業</span><span class="text-red-500">危機爆發</span></div>
+                    <div class="need-container"><div id="bar-job" class="need-bar bg-red-500" style="width: 15%;"></div></div>
+                </div>
+            </div>
+            
+            <div class="md:col-span-2 sims-panel !mb-0">
+                <h2 class="text-2xl mb-2 text-yellow-300"><i class="fa-solid fa-triangle-exclamation mr-2"></i>任務 1：爛攤子危機</h2>
+                <p class="leading-relaxed text-blue-50 text-lg">
+                    1978年，你登上了總設計師的位置。眼前的國家正處於「票證時代」：買米要糧票、買布要布票，甚至買火柴都要票，人民連吃飽穿暖都成問題。<br><br>
+                    更嚴重的是，約 <span class="font-bold text-yellow-300">2000萬名「知青」</span>（上山下鄉的知識青年）大規模返回城市，根本沒有工廠能吸收他們，引發了巨大的失業與治安危機。
+                </p>
+            </div>
+        </div>
+
+        <!-- 階段 1：危機評估 -->
+        <section id="stage1">
+            <div class="sims-panel-light mb-8">
+                <div id="q1-container">
+                    <h3 class="text-xl font-bold mb-4"><i class="fa-regular fa-comment-dots mr-2"></i>決策分析：根據現況，中國社會此時面臨著什麼致命危機？</h3>
+                    <button class="sims-btn" onclick="handleLogic('q1', this, false)">A. 經濟過熱，物資生產過剩導致浪費。</button>
+                    <button class="sims-btn" onclick="handleLogic('q1', this, true, 'q1b-container', '正確！二億人生活在貧窮線下，失業率高企，政權面臨合法性危機。')">B. 國民經濟停滯，物資極度匱乏，面臨貧窮與龐大的失業壓力。</button>
+                    <div id="q1-feedback" class="hidden mt-3 font-bold"></div>
+                </div>
+
+                <div id="q1b-container" class="step-hidden mt-6 border-t-2 border-blue-200 pt-6">
+                    <h3 class="text-xl font-bold mb-4"><i class="fa-solid fa-magnifying-glass-chart mr-2"></i>溯源：為何一個農業大國會淪落到連飯都吃不飽、工廠停擺的地步？</h3>
+                    <button class="sims-btn" onclick="handleLogic('q1b', this, true, 'q2-container', '正是！大躍進的浮誇風破壞了農業，十年文革的政治鬥爭讓全國工廠停產停課，經濟瀕臨崩潰。')">A. 因為經歷了「大躍進」的破壞，以及十年「文化大革命」的殘酷政治鬥爭。</button>
+                    <button class="sims-btn" onclick="handleLogic('q1b', this, false)">B. 因為遭到西方國家的全面武裝入侵。</button>
+                    <div id="q1b-feedback" class="hidden mt-3 font-bold"></div>
+                </div>
+
+                <div id="q2-container" class="step-hidden mt-6 border-t-2 border-blue-200 pt-6">
+                    <h3 class="text-xl font-bold mb-4"><i class="fa-solid fa-bullseye mr-2"></i>設定目標：作為總設計師，你決定帶領國家走向什麼終極目標？</h3>
+                    <button class="sims-btn" onclick="handleLogic('q2', this, false)">A. 全面放棄社會主義，直接複製西方的資本主義制度。</button>
+                    <button class="sims-btn" onclick="handleLogic('q2', this, true, 'q3-container', '鄧小平明確提出「建設有中國特色的社會主義」，目標是實現現代化與共同富裕。<br><br><span class=&quot;inline-block bg-white p-3 mt-2 rounded border border-green-300 text-slate-800 shadow-sm&quot;><b>💡 知識補充：四個現代化</b><br>為了讓國家全面脫貧並走向富強，具體目標包括：<br>1. <b>農業</b>現代化 &nbsp; 2. <b>工業</b>現代化 <br>3. <b>國防</b>現代化 &nbsp; 4. <b>科學技術</b>現代化</span>')">B. 在堅持社會主義制度下，實現國家的「四個現代化」及共同富裕。</button>
+                    <div id="q2-feedback" class="hidden mt-3 font-bold"></div>
+                </div>
+            </div>
+
+            <div id="q3-container" class="step-hidden sims-panel text-center">
+                <h2 class="text-2xl mb-4 text-yellow-300"><i class="fa-solid fa-lightbulb mr-2"></i>任務 2：扭轉國家特質</h2>
+                <p class="mb-6 text-lg">要改革，必須先改變腦袋！當時許多人還堅持凡是毛澤東說的都不能改的「兩個凡是」，整天搞「階級鬥爭」。<br>請點擊下方按鈕，手動切換國家的核心思想！</p>
+                
+                <div class="flex flex-col md:flex-row items-center justify-center gap-4 mb-6">
+                    <div class="flex flex-col gap-2 w-full md:w-1/3">
+                        <div id="idea-1" class="ideology-box bg-slate-500 text-white p-4 rounded-xl font-bold text-xl border-4 border-slate-600">兩個凡是</div>
+                        <div id="idea-2" class="ideology-box bg-slate-500 text-white p-4 rounded-xl font-bold text-xl border-4 border-slate-600">階級鬥爭</div>
+                    </div>
+                    
+                    <button onclick="toggleIdeology(this)" class="bg-yellow-400 hover:bg-yellow-300 text-blue-900 font-black py-4 px-6 rounded-full shadow-[0_6px_0_#b45309] active:shadow-none active:translate-y-2 transition-all transform hover:scale-110 text-xl mx-4 z-10 relative">
+                        <i class="fa-solid fa-bolt mr-2"></i>啟動思想解放
+                    </button>
+                    
+                    <div class="flex flex-col gap-2 w-full md:w-1/3">
+                        <div id="idea-3" class="ideology-box bg-slate-200 text-slate-400 p-4 rounded-xl font-bold text-xl border-4 border-dashed border-slate-400">實事求是</div>
+                        <div id="idea-4" class="ideology-box bg-slate-200 text-slate-400 p-4 rounded-xl font-bold text-xl border-4 border-dashed border-slate-400">經濟建設</div>
+                    </div>
+                </div>
+                <div id="ideology-feedback" class="hidden text-yellow-300 font-bold text-lg animate__animated animate__bounceIn">
+                    🎉 成功在十一屆三中全會確立新路線！改革開放正式拉開序幕！
+                </div>
+            </div>
+        </section>
+
+        <!-- 階段 2：藍圖 -->
+        <section id="stage2" class="step-hidden">
+            <div class="sims-panel-light mb-8">
+                <h2 class="text-2xl mb-4 font-bold text-blue-800 border-b-2 border-blue-200 pb-2"><i class="fa-solid fa-map-project mr-2"></i>總設計師的藍圖與戰略</h2>
+                <p class="mb-4">你必須制定一套完整的戰略。請回答以下問題以解鎖你的「改革藍圖」。</p>
+
+                <div class="space-y-6">
+                    <div id="q4-container">
+                        <p class="font-bold text-lg mb-2">Q1. 理論方針：有人質疑引入市場經濟元素就是搞資本主義。你提出了一句著名的「動物名言」來回應，不論計劃還是市場，只要能發展經濟就是好方法。這句名言是？</p>
+                        <button class="sims-btn" onclick="handleLogic('q4', this, true, 'q5-container', '貓論！不管黑貓白貓，捉到老鼠就是好貓。代表重實用、輕教條的態度。')">A. 「不管黑貓白貓，捉到老鼠就是好貓」</button>
+                        <button class="sims-btn" onclick="handleLogic('q4', this, false)">B. 「摸著石頭過河」</button>
+                        <div id="q4-feedback" class="hidden mt-2 font-bold"></div>
+                    </div>
+
+                    <div id="q5-container" class="step-hidden border-t-2 border-blue-100 pt-4">
+                        <p class="font-bold text-lg mb-2">Q2. 戰略步驟：中國太大，不可能同時富裕。你提出了什麼非均衡發展策略，打算先讓沿海地區發展起來，再帶動內陸？</p>
+                        <button class="sims-btn" onclick="handleLogic('q5', this, false)">A. 絕對平均主義（大家一起窮）</button>
+                        <button class="sims-btn" onclick="handleLogic('q5', this, true, 'q6-container', '先富論！配合現代化建設「三步走」（溫飽→小康→富裕）戰略。')">B. 「讓一部分人、一部分地區先富起來」</button>
+                        <div id="q5-feedback" class="hidden mt-2 font-bold"></div>
+                    </div>
+
+                    <div id="q6-container" class="step-hidden border-t-2 border-blue-100 pt-4">
+                        <p class="font-bold text-lg mb-2">Q3. 關鍵時刻：到了1992年，改革因國內外局勢（如蘇聯解體、姓資姓社爭論）而停滯。88歲的你決定親自出馬，前往南方視察並發表重要講話，史稱什麼？</p>
+                        <button class="sims-btn" onclick="handleLogic('q6', this, true, 'blueprint-summary', '南巡！你強調「發展才是硬道理」，成功重啟了改革引擎。')">A. 南巡（南方談話）</button>
+                        <button class="sims-btn" onclick="handleLogic('q6', this, false)">B. 北伐</button>
+                        <div id="q6-feedback" class="hidden mt-2 font-bold"></div>
+                    </div>
+                </div>
+
+                <div id="blueprint-summary" class="step-hidden mt-6 text-center">
+                    <button onclick="showBlueprint()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all text-xl animate__animated animate__pulse animate__infinite">
+                        <i class="fa-solid fa-scroll mr-2"></i>查看完整的「總設計師藍圖」
+                    </button>
+                    
+                    <div id="blueprint-content" class="hidden mt-6 bg-yellow-50 border-4 border-yellow-400 p-6 rounded-2xl text-left text-slate-800 shadow-inner">
+                        <h3 class="text-2xl font-bold mb-2 text-center text-red-700">📜 改革開放總藍圖草案</h3>
+                        <p class="text-sm text-slate-600 mb-5 text-center font-bold">請點選下方關鍵字，填入藍圖空缺處以確立戰略！</p>
+                        <ul class="space-y-4 text-lg mb-6 font-medium">
+                            <li><b class="text-blue-700">🎯 總目標：</b> 實現「<span class="bp-blank" data-ans="四個現代化" onclick="returnBpWord(this)"></span>」。</li>
+                            <li><b class="text-blue-700">📖 核心理論：</b> 建設富有中國特色的社會主義；「<span class="bp-blank" data-ans="貓論" onclick="returnBpWord(this)"></span>」（大膽引入市場元素）。</li>
+                            <li><b class="text-blue-700">🗺️ 戰略佈局：</b> 「三步走」戰略；實施「<span class="bp-blank" data-ans="先富論" onclick="returnBpWord(this)"></span>」（即先讓一部分人及地區富起來，以沿海帶動內陸）。</li>
+                            <li><b class="text-blue-700">🔥 關鍵推進：</b> 1992年「<span class="bp-blank" data-ans="南巡" onclick="returnBpWord(this)"></span>」，解決了「姓資姓社」的爭論，確立社會主義市場經濟體制。</li>
+                        </ul>
+                        
+                        <div id="bp-word-bank" class="flex flex-wrap gap-2 justify-center mb-5 border-t-2 border-yellow-200 pt-5">
+                            <button id="bp-btn-1" class="word-btn !text-sm !py-1 !px-3" onclick="fillBpBlank('四個現代化', this)">四個現代化</button>
+                            <button id="bp-btn-2" class="word-btn !text-sm !py-1 !px-3" onclick="fillBpBlank('先富論', this)">先富論</button>
+                            <button id="bp-btn-3" class="word-btn !text-sm !py-1 !px-3" onclick="fillBpBlank('南巡', this)">南巡</button>
+                            <button id="bp-btn-4" class="word-btn !text-sm !py-1 !px-3" onclick="fillBpBlank('貓論', this)">貓論</button>
+                        </div>
+
+                        <button id="bp-submit-btn" onclick="checkBlueprint()" class="w-full bg-slate-400 text-white font-bold py-3 rounded-lg cursor-not-allowed transition-colors text-lg" disabled>請先完成藍圖填寫</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 階段 3：建造模式（內政與外交） -->
+        <section id="stage3" class="step-hidden">
+            <div class="sims-panel mb-8">
+                <h2 class="text-2xl mb-4 text-yellow-300"><i class="fa-solid fa-hammer mr-2"></i>建造模式：內政與外交</h2>
+                
+                <!-- 內政：農業 -->
+                <div class="bg-white/10 p-5 rounded-xl border border-white/30 mb-6">
+                    <h3 class="text-xl font-bold mb-3 text-green-300"><i class="fa-solid fa-seedling mr-2"></i>一、對內改革：農村破局</h3>
+                    
+                    <div id="q-agri-1-container" class="mb-4">
+                        <p class="font-bold text-sm mb-2">Q1. 改革前，農村實行「人民公社」制度。這種制度最大的問題是什麼？</p>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-agri-1', this, true, 'q-agri-2-container', '正確！絕對平均主義導致無人願意努力工作，農產量極低，國家陷入糧食短缺。')">A. 實行「吃大鍋飯」（做與不做都一樣），農民毫無生產積極性。</button>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-agri-1', this, false)">B. 農產品產量過剩，導致價格崩盤。</button>
+                        <div id="q-agri-1-feedback" class="hidden mt-2 font-bold text-sm bg-white/20 p-2 rounded text-blue-50"></div>
+                    </div>
+
+                    <div id="q-agri-2-container" class="step-hidden mb-4 border-t border-white/20 pt-4">
+                        <p class="font-bold text-sm mb-2">Q2. 為了解決糧食危機，國家在農村推行了什麼核心制度來改變現狀？</p>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-agri-2', this, false)">A. 繼續擴大人民公社規模。</button>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-agri-2', this, true, 'contract-box', '正確！將土地承包給各家各戶，容許「包產到戶」。')">B. 推行「家庭聯產承包責任制」。</button>
+                        <div id="q-agri-2-feedback" class="hidden mt-2 font-bold text-sm bg-white/20 p-2 rounded text-blue-50"></div>
+                    </div>
+
+                    <div id="contract-box" class="step-hidden border-t border-white/20 pt-4">
+                        <p class="text-sm mb-4 text-yellow-200">1978年底，安徽小崗村的18戶農民冒死簽下秘密契約，把土地分戶承包。<b>請在下方契約蓋印，批准這項制度以落實「多勞多得」！</b></p>
+                        <div id="contract-paper" class="h-32 p-3 text-center flex flex-col justify-center items-center rounded text-slate-800" onclick="stampFingerprint(event)">
+                            <p class="font-bold border-b border-slate-400 pb-1 w-full">分田到戶秘密契約</p>
+                            <p class="text-xs mt-2">「交夠國家的，留足集體的，剩下全是自己的...」</p>
+                            <div id="stamp-hint" class="mt-2 text-red-600 font-bold animate-pulse text-sm">(點擊此處蓋印 3 次批准)</div>
+                        </div>
+                        
+                        <div id="rural-result" class="hidden mt-4 bg-green-100 text-green-800 p-3 rounded text-sm font-bold animate__animated animate__fadeIn">
+                            ✅ 批准成功！農民積極性大增，糧食產量激增，溫飽問題迅速解決！
+                            <button class="mt-2 bg-green-600 text-white px-3 py-1 rounded w-full border-2 border-green-700 shadow hover:bg-green-500" onclick="updateNeed('bar-food', 90); unlockEnterprise(); this.disabled=true;">提升【溫飽】數值並進入工業改革</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 內政：企業 -->
+                <div id="enterprise-section" class="step-hidden bg-white/10 p-5 rounded-xl border border-white/30 mb-6">
+                    <h3 class="text-xl font-bold mb-3 text-orange-300"><i class="fa-solid fa-industry mr-2"></i>二、對內改革：城市與企業破局</h3>
+                    
+                    <div id="q-ent-1-container" class="mb-4">
+                        <p class="font-bold text-sm mb-2">Q1. 農村富裕後，農民開始在地方上創辦製衣廠、磚廠等輕工業。這些由地方創辦的企業被稱為什麼？</p>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-ent-1', this, true, 'q-ent-2-container', '正確！鄉鎮企業蓬勃發展，吸收了大量農村剩餘勞動力，帶動了地方經濟。')">A. 鄉鎮企業</button>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-ent-1', this, false)">B. 跨國企業</button>
+                        <div id="q-ent-1-feedback" class="hidden mt-2 font-bold text-sm bg-white/20 p-2 rounded text-blue-50"></div>
+                    </div>
+
+                    <div id="q-ent-2-container" class="step-hidden mb-4 border-t border-white/20 pt-4">
+                        <p class="font-bold text-sm mb-2">Q2. 相對地，城市的「國營企業」因為依然實行「鐵飯碗」（缺乏競爭，無故不解僱），導致連年虧損。你決定如何改革國營企業？</p>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-ent-2', this, false)">A. 由國家無條件繼續撥款補貼虧損。</button>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-ent-2', this, true, 'q-ent-3-container', '正確！實行政企分開，企業必須自負盈虧，以此逼迫企業提高效率。')">B. 放權讓利，打破鐵飯碗，讓企業自負盈虧並引入市場競爭。</button>
+                        <div id="q-ent-2-feedback" class="hidden mt-2 font-bold text-sm bg-white/20 p-2 rounded text-blue-50"></div>
+                    </div>
+
+                    <div id="q-ent-3-container" class="step-hidden border-t border-white/20 pt-4">
+                        <p class="font-bold text-sm mb-2">Q3. 為了解決城市中大量「知青」的就業問題，並活化市場，你做出了什麼突破性決定？</p>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-ent-3', this, true, 'map-section', '正確！「個體戶」如雨後春筍般出現，理髮店、小飯館活絡了城市經濟，也解決了就業危機。')">A. 容許「私有經濟」發展，鼓勵市民成為「個體戶」做小生意。</button>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-ent-3', this, false)">B. 全面取締任何形式的私人買賣。</button>
+                        <div id="q-ent-3-feedback" class="hidden mt-2 font-bold text-sm bg-white/20 p-2 rounded text-blue-50"></div>
+                    </div>
+                </div>
+
+                <!-- 外部：對外開放與地圖 -->
+                <div id="map-section" class="step-hidden bg-white/10 p-5 rounded-xl border border-white/30">
+                    <h3 class="text-xl font-bold mb-3 text-blue-300"><i class="fa-solid fa-ship mr-2"></i>三、對外開放：畫一個圈</h3>
+                    
+                    <div id="q-sez-1-container" class="mb-4">
+                        <p class="font-bold text-sm mb-2">Q1. 國內資金與技術都不足。為了在不影響全國體制的前提下，安全地引進外資與技術，你決定設立什麼區域作為「試驗田」？</p>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-sez-1', this, true, 'map-interactive-area', '正確！我們在南海邊畫了幾個圈，設立了第一批特區。')">A. 經濟特區</button>
+                        <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-sez-1', this, false)">B. 完全封閉的軍事禁區</button>
+                        <div id="q-sez-1-feedback" class="hidden mt-2 font-bold text-sm bg-white/20 p-2 rounded text-blue-50"></div>
+                    </div>
+
+                    <div id="map-interactive-area" class="step-hidden border-t border-white/20 pt-4">
+                        <p class="mb-4 text-sm">請點擊下方按鈕，在中國地圖上設立特區並觀察其分佈。</p>
+                        <div class="flex gap-2 mb-3">
+                            <button onclick="showSEZs()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded font-bold shadow text-shadow-sm border-2 border-red-700 text-sm">
+                                1. 設立1980年四大特區
+                            </button>
+                            <button onclick="showCoastalCities()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded font-bold shadow text-shadow-sm border-2 border-blue-700 text-sm">
+                                2. 擴展1984沿海城市
+                            </button>
+                        </div>
+                        
+                        <div id="map" class="mb-4 text-slate-800"></div>
+                        
+                        <div id="q-map-1-container" class="mt-4">
+                            <p class="font-bold text-sm mb-2">Q2. 觀察地圖，為什麼首批四個特區（深圳、珠海、汕頭、廈門）都選在廣東和福建的沿海邊緣？</p>
+                            <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-map-1', this, true, 'q-map-2-container', '正確！這些地方鄰近港澳台，且是著名僑鄉，最容易利用地緣及血緣優勢吸引海外投資。')">A. 鄰近港澳台且為僑鄉，具地緣優勢，易吸引外資。</button>
+                            <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-map-1', this, false)">B. 因為這四個城市當時已經是重工業中心。</button>
+                            <div id="q-map-1-feedback" class="hidden mt-2 font-bold text-sm bg-white/20 p-2 rounded text-blue-50"></div>
+                        </div>
+
+                        <div id="q-map-2-container" class="step-hidden mt-4 border-t border-white/20 pt-4">
+                            <p class="font-bold text-sm mb-2">Q3. 這些經濟特區具體是透過什麼政策手段，成功吸引大量外國企業來設廠的？</p>
+                            <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-map-2', this, false)">A. 要求外企必須交出所有利潤給中國政府。</button>
+                            <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-map-2', this, true, 'stage4', '正確！憑藉「三免兩減半」等稅務優惠、廉價的土地租金以及大量便宜勞動力，外資蜂擁而至。')">B. 提供稅務減免、廉價的土地資源與龐大且便宜的勞動力。</button>
+                            <div id="q-map-2-feedback" class="hidden mt-2 font-bold text-sm bg-white/20 p-2 rounded text-blue-50"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 階段 4：結算與評價（成就與代價分離） -->
+        <section id="stage4" class="step-hidden">
+            <div class="sims-panel-light border-green-400 mb-8">
+                <h2 class="text-3xl mb-4 text-green-700 text-center font-bold border-b-2 border-green-200 pb-3"><i class="fa-solid fa-trophy mr-2"></i>結算：中國奇蹟與代價</h2>
+                
+                <!-- 光輝成就提問區前，加入動畫版數值儀表板 -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border-2 border-green-200 mb-6 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 bg-yellow-400 text-yellow-900 text-xs font-black px-3 py-1 rounded-bl-lg"><i class="fa-solid fa-arrow-trend-up mr-1"></i>成效展示</div>
+                    <p class="font-bold text-center text-slate-700 mb-5 text-lg">經過數十年經營，你的國家數值迎來大逆轉：</p>
+                    
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm font-bold mb-1">
+                            <span>國家經濟 (<span id="eco-status-text" class="text-slate-500 transition-all">崩潰邊緣</span>)</span>
+                            <span id="eco-status-val" class="text-red-500 transition-colors duration-1000">危機</span>
+                        </div>
+                        <div class="need-container"><div id="final-bar-eco" class="need-bar bg-red-500 transition-all duration-[3000ms] ease-in-out" style="width: 10%;"></div></div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm font-bold mb-1">
+                            <span>人民溫飽 (<span id="food-status-text" class="text-slate-500 transition-all">極度匱乏</span>)</span>
+                            <span id="food-status-val" class="text-red-500 transition-colors duration-1000">危機</span>
+                        </div>
+                        <div class="need-container"><div id="final-bar-food" class="need-bar bg-red-500 transition-all duration-[3000ms] ease-in-out" style="width: 5%;"></div></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm font-bold mb-1">
+                            <span>社會就業 (<span id="job-status-text" class="text-slate-500 transition-all">危機爆發</span>)</span>
+                            <span id="job-status-val" class="text-red-500 transition-colors duration-1000">危機</span>
+                        </div>
+                        <div class="need-container"><div id="final-bar-job" class="need-bar bg-red-500 transition-all duration-[3000ms] ease-in-out" style="width: 15%;"></div></div>
+                    </div>
+                </div>
+
+                <!-- 光輝成就提問區 -->
+                <div id="q-achieve-1-container" class="mb-4">
+                    <h3 class="font-bold text-lg text-blue-800 mb-2">第一部分：光輝成就</h3>
+                    <p class="font-bold text-sm mb-2">Q1. 隨著大量外資湧入和加工出口業的蓬勃發展，全球許多知名品牌的產品都在中國製造。這讓中國在世界上獲得了什麼稱號？</p>
+                    <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-achieve-1', this, true, 'q-achieve-2-container', '正確！中國成為了全球製造業的中心。')">A. 「世界工廠」</button>
+                    <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-achieve-1', this, false)">B. 「世界農場」</button>
+                    <div id="q-achieve-1-feedback" class="hidden mt-2 font-bold text-sm"></div>
+                </div>
+
+                <div id="q-achieve-2-container" class="step-hidden mb-4 border-t border-blue-200 pt-4">
+                    <p class="font-bold text-sm mb-2">Q2. 為了進一步融入全球經濟體系，中國在經歷15年的漫長談判後，於2001年成功加入了哪一個重要國際組織？</p>
+                    <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-achieve-2', this, false)">A. 聯合國 (UN)</button>
+                    <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-achieve-2', this, true, 'achievement-panel', '正確！加入WTO標誌著中國全面與世界經濟接軌。')">B. 世界貿易組織 (WTO)</button>
+                    <div id="q-achieve-2-feedback" class="hidden mt-2 font-bold text-sm"></div>
+                </div>
+
+                <!-- 成就列表面板 -->
+                <div id="achievement-panel" class="step-hidden bg-green-50 p-5 border-2 border-green-400 rounded-xl mb-8 shadow-md">
+                    <h4 class="font-black text-xl text-green-800 mb-3"><i class="fa-solid fa-star text-yellow-500 mr-2"></i>經濟奇蹟：光輝成就</h4>
+                    <ul class="list-disc pl-6 text-base text-green-900 space-y-2 font-medium">
+                        <li><b>經濟騰飛</b>：GDP高速增長，經濟規模躍升至世界第二，外貿出口龐大，確立了「世界工廠」地位。</li>
+                        <li><b>國際接軌</b>：2001年成功加入世界貿易組織 (WTO)，大幅提升國際影響力。</li>
+                        <li><b>民生改善</b>：成功解決數億人的溫飽問題，歷史性地消除絕對貧困，人民生活水平由貧窮逐步邁向「小康」社會。</li>
+                    </ul>
+                    <button class="mt-4 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-bold shadow w-full" onclick="document.getElementById('q-cost-1-container').classList.remove('step-hidden'); document.getElementById('q-cost-1-container').classList.add('step-visible'); this.disabled=true;">檢視發展的副作用</button>
+                </div>
+
+                <!-- 負面代價提問區 -->
+                <div id="q-cost-1-container" class="step-hidden mb-4 border-t-2 border-slate-300 pt-6">
+                    <h3 class="font-bold text-lg text-red-800 mb-2">第二部分：沉重代價</h3>
+                    <p class="font-bold text-sm mb-2">Q1. 實行「讓一部分人、一部分地區先富起來」的政策後，雖然帶動了經濟，但也產生了什麼嚴重的社會不公問題？</p>
+                    <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-cost-1', this, true, 'q-cost-2-container', '正確！東部沿海極度富裕，中西部內陸卻發展滯後；城市與農村收入差距拉大，引發農民工等社會問題。')">A. 導致嚴重的「貧富懸殊」（東西部差距、城鄉差距）。</button>
+                    <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-cost-1', this, false)">B. 導致全國人民財富完全均等。</button>
+                    <div id="q-cost-1-feedback" class="hidden mt-2 font-bold text-sm"></div>
+                </div>
+
+                <div id="q-cost-2-container" class="step-hidden mb-4 border-t border-red-200 pt-4">
+                    <p class="font-bold text-sm mb-2">Q2. 另外，在追求高速工業化和GDP增長的過程中，部分官員利用特權「官倒」牟利，且大量工廠忽視排污。這衍生了哪兩大危機？</p>
+                    <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-cost-2', this, false)">A. 教育普及率下降與醫療崩潰。</button>
+                    <button class="sims-btn !text-sm !py-2" onclick="handleLogic('q-cost-2', this, true, 'cost-panel', '正確！腐敗問題引發社會不滿，而霧霾、水污染等生態破壞更是難以逆轉的痛。')">B. 官員貪污腐敗，以及嚴重的環境污染（如霧霾、水質污染）。</button>
+                    <div id="q-cost-2-feedback" class="hidden mt-2 font-bold text-sm"></div>
+                </div>
+
+                <!-- 代價列表面板與總結 -->
+                <div id="cost-panel" class="step-hidden">
+                    <div class="bg-red-50 p-5 border-2 border-red-400 rounded-xl mb-6 shadow-md">
+                        <h4 class="font-black text-xl text-red-800 mb-3"><i class="fa-solid fa-triangle-exclamation mr-2"></i>改革陣痛：沉重代價</h4>
+                        <ul class="list-disc pl-6 text-base text-red-900 space-y-2 font-medium">
+                            <li><b>貪污腐敗</b>：法規未完善，部分官員利用權力尋租（官倒），引發群眾強烈不滿。</li>
+                            <li><b>貧富懸殊</b>：「先富論」導致城鄉與東西部發展極度不均，大量農民工面臨戶籍與福利不平等待遇。</li>
+                            <li><b>環境污染</b>：盲目追求工業化和粗放型經濟，過度消耗資源，帶來嚴重的霧霾、水質污染與土地沙漠化危機。</li>
+                        </ul>
+                    </div>
+
+                    <div id="q-eval-container" class="text-center mt-6 border-t-2 border-slate-300 pt-6">
+                        <p class="font-bold text-xl text-blue-900 mb-4">總結評價：作為模擬玩家，你應如何客觀評價這場改革？</p>
+                        <button class="sims-btn !w-auto !inline-block" onclick="handleLogic('q-eval', this, true, 'stage5', '過關！歷史是一體兩面，它造就了強國，但也留下了需要後人「深化改革」去解決的深層矛盾。')">A. 具兩面性：造就了經濟奇蹟解決溫飽，但也留下需解決的社會與生態矛盾。</button>
+                        <button class="sims-btn !w-auto !inline-block mt-3" onclick="handleLogic('q-eval', this, false)">B. 完全失敗，副作用太多不如不改。</button>
+                        <div id="q-eval-feedback" class="hidden mt-3 font-bold text-lg"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 階段 5：終極小測（拖放填空） -->
+        <section id="stage5" class="step-hidden pb-10">
+            <div class="sims-panel !bg-slate-800 !border-yellow-400 relative">
+                <h2 class="text-2xl font-bold mb-2 text-yellow-400"><i class="fa-solid fa-save mr-2"></i>終極小測：修復歷史檔案存檔</h2>
+                <p class="mb-6 mt-2 text-slate-300 font-medium text-sm">請將右側詞庫的關鍵字，填入左側史稿的正確空缺中，生成最終存檔。點擊詞語自動填入；點擊空格可撤回字詞。</p>
+
+                <div class="flex flex-col lg:flex-row gap-8 relative">
+                    <!-- 左方文本 -->
+                    <div class="lg:w-2/3 bg-white p-6 rounded-xl border-4 border-slate-400 shadow-inner text-slate-800">
+                        <p class="text-base text-justify leading-loose font-medium">
+                            1978年前，中國處於物資短缺的 <span class="blank-space" data-answer="票證時代" onclick="returnWord(this)"></span>，加上千萬 <span class="blank-space" data-answer="知青" onclick="returnWord(this)"></span> 返城引發就業危機。面對 <span class="blank-space" data-answer="文化大革命" onclick="returnWord(this)"></span> 帶來的經濟倒退，總設計師 <span class="blank-space" data-answer="鄧小平" onclick="returnWord(this)"></span> 提倡 <span class="blank-space" data-answer="實事求是" onclick="returnWord(this)"></span> 的態度，將重點轉移到經濟建設。<br><br>
+                            
+                            他提出以實現 <span class="blank-space" data-answer="四個現代化" onclick="returnWord(this)"></span> 為總目標，並以「<span class="blank-space" data-answer="貓論" onclick="returnWord(this)"></span>」，提出能捉到老鼠是好貓，破除思想僵化。對內方面，小崗村首創 <span class="blank-space" data-answer="家庭聯產承包責任制" onclick="returnWord(this)"></span>，落實 <span class="blank-space" data-answer="多勞多得" onclick="returnWord(this)"></span>。農村富裕後帶動 <span class="blank-space" data-answer="鄉鎮企業" onclick="returnWord(this)"></span> 發展。在工商業方面，重組 <span class="blank-space" data-answer="國營企業" onclick="returnWord(this)"></span>，打破 <span class="blank-space" data-answer="鐵飯碗" onclick="returnWord(this)"></span>，並容許 <span class="blank-space" data-answer="個體戶" onclick="returnWord(this)"></span> 發展，逐步過渡至 <span class="blank-space" data-answer="社會主義市場經濟" onclick="returnWord(this)"></span>。<br><br>
+                            
+                            對外方面，採取 <span class="blank-space" data-answer="先富論" onclick="returnWord(this)"></span> 策略，1980年設立 <span class="blank-space" data-answer="深圳" data-group="sezs" onclick="returnWord(this)"></span>、<span class="blank-space" data-answer="珠海" data-group="sezs" onclick="returnWord(this)"></span>、<span class="blank-space" data-answer="汕頭" data-group="sezs" onclick="returnWord(this)"></span>、<span class="blank-space" data-answer="廈門" data-group="sezs" onclick="returnWord(this)"></span> 四個 <span class="blank-space" data-answer="經濟特區" onclick="returnWord(this)"></span> 以吸引 <span class="blank-space" data-answer="外資" onclick="returnWord(this)"></span>。後來更進一步開放14個 <span class="blank-space" data-answer="沿海城市" onclick="returnWord(this)"></span>，將開放範圍由沿海推向內陸。<br><br>
+                            
+                            1992年，鄧小平 <span class="blank-space" data-answer="南巡" onclick="returnWord(this)"></span> 重啟改革，隨後中國加入 <span class="blank-space" data-answer="世界貿易組織" onclick="returnWord(this)"></span>，躍升為「<span class="blank-space" data-answer="世界工廠" onclick="returnWord(this)"></span>」，人民邁向 <span class="blank-space" data-answer="小康" onclick="returnWord(this)"></span>。然而，急速發展也衍生了官員 <span class="blank-space" data-answer="貪污" onclick="returnWord(this)"></span>、發展不均的 <span class="blank-space" data-answer="貧富懸殊" onclick="returnWord(this)"></span>，以及嚴重的 <span class="blank-space" data-answer="環境污染" onclick="returnWord(this)"></span> 危機。
+                        </p>
+                    </div>
+
+                    <!-- 右方詞庫 -->
+                    <div class="lg:w-1/3">
+                        <div class="sticky top-24 bg-slate-100 p-5 rounded-xl border-4 border-slate-400 shadow-md">
+                            <h3 class="text-lg font-bold mb-4 text-slate-800 border-b-2 border-slate-300 pb-2"><i class="fa-solid fa-layer-group mr-2"></i>資料庫</h3>
+                            <div id="word-bank" class="flex flex-wrap gap-2">
+                                <!-- JS 生成詞彙 -->
+                            </div>
+                            
+                            <button onclick="checkFinalQuiz()" class="mt-6 w-full sims-btn !text-center !py-3 !text-lg !bg-yellow-500 hover:!bg-yellow-400 !border-yellow-200 !shadow-[0_4px_0_#ca8a04]">
+                                <i class="fa-solid fa-floppy-disk mr-2"></i>提交小測並通關
+                            </button>
+                            <div id="quiz-feedback" class="mt-4 text-sm font-bold text-center hidden p-3 rounded-lg border text-slate-800"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 成功彈窗 -->
+    <div id="success-modal" class="fixed inset-0 bg-black/70 z-[100] hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-blue-600 border-8 border-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl transform scale-95 animate-[popIn_0.4s_ease_forwards] text-white">
+            <i class="fa-solid fa-diamond text-6xl text-green-400 mb-4 animate-bounce"></i>
+            <h2 class="text-3xl font-black mb-3 text-yellow-300 sims-title">存檔成功！</h2>
+            <p class="mb-8 font-medium text-lg">你已完美模擬了改革開放的進程！從化解爛攤子危機，到確立藍圖，再到落地執行，你完全掌握了這段歷史的因果與發展脈絡。</p>
+            <button onclick="document.getElementById('success-modal').classList.add('hidden')" class="bg-white text-blue-800 px-8 py-3 rounded-full font-black hover:bg-slate-200 transition w-full text-xl shadow-[0_4px_0_#cbd5e1]">
+                完成探究
+            </button>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // 數值條動畫更新
+        function updateNeed(barId, percentage) {
+            const bar = document.getElementById(barId);
+            if(bar) {
+                bar.style.width = percentage + '%';
+                if(percentage > 50) {
+                    bar.classList.remove('bg-red-500');
+                    bar.classList.add('bg-green-500');
+                }
+            }
+        }
+
+        /* =========================================
+           跳至小測與數值結算動畫邏輯
+           ========================================= */
+        function jumpToQuiz() {
+            const stage5 = document.getElementById('stage5');
+            stage5.classList.remove('step-hidden');
+            stage5.classList.add('step-visible');
+            stage5.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+
+        function animateFinalBars() {
+            const ecoBar = document.getElementById('final-bar-eco');
+            const foodBar = document.getElementById('final-bar-food');
+            const jobBar = document.getElementById('final-bar-job');
+
+            if(ecoBar && ecoBar.style.width === '100%') return; // 防止重複觸發
+
+            setTimeout(() => {
+                // 經濟動畫
+                ecoBar.style.width = '100%';
+                ecoBar.classList.replace('bg-red-500', 'bg-green-500');
+                document.getElementById('eco-status-text').innerHTML = '<span class="text-green-700">躍升世界第二，被譽為「世界工廠」</span>';
+                document.getElementById('eco-status-val').innerText = '極佳';
+                document.getElementById('eco-status-val').classList.replace('text-red-500', 'text-green-600');
+
+                // 溫飽動畫
+                foodBar.style.width = '95%';
+                foodBar.classList.replace('bg-red-500', 'bg-green-500');
+                document.getElementById('food-status-text').innerHTML = '<span class="text-green-700">數億人成功脫貧，邁向「小康」</span>';
+                document.getElementById('food-status-val').innerText = '極佳';
+                document.getElementById('food-status-val').classList.replace('text-red-500', 'text-green-600');
+
+                // 就業動畫
+                jobBar.style.width = '90%';
+                jobBar.classList.replace('bg-red-500', 'bg-green-500');
+                document.getElementById('job-status-text').innerHTML = '<span class="text-green-700">百業興旺，個體戶與企業發展</span>';
+                document.getElementById('job-status-val').innerText = '良好';
+                document.getElementById('job-status-val').classList.replace('text-red-500', 'text-green-600');
+            }, 600); 
+        }
+
+        /* =========================================
+           核心選擇題控制邏輯
+           ========================================= */
+        function handleLogic(questionId, buttonElem, isCorrect, nextStepId = null, explanation = "") {
+            const container = document.getElementById(`${questionId}-container`) || buttonElem.parentElement;
+            const buttons = container.querySelectorAll('.sims-btn');
+            const feedbackBox = document.getElementById(`${questionId}-feedback`);
+
+            // 處理按鈕狀態（讓未選中的按鈕變灰，選中的變色）
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                if(btn === buttonElem && isCorrect) btn.classList.add('correct');
+                else if(btn === buttonElem && !isCorrect) btn.classList.add('wrong');
+            });
+
+            feedbackBox.className = 'mt-3 p-3 rounded-lg animate__animated animate__fadeIn text-slate-800'; 
+
+            if (isCorrect) {
+                feedbackBox.classList.add('bg-green-100', 'text-green-800', 'border', 'border-green-300');
+                feedbackBox.innerHTML = `<i class="fa-solid fa-check-circle mr-1 text-green-600"></i> <span class="font-medium">${explanation}</span>`;
+                
+                if (nextStepId) {
+                    setTimeout(() => {
+                        const nextStep = document.getElementById(nextStepId);
+                        if(nextStep) {
+                            nextStep.classList.remove('step-hidden');
+                            nextStep.classList.add('step-visible');
+                            
+                            // 滑動至新出現的區塊，增加流暢度
+                            const offset = 100;
+                            const bodyRect = document.body.getBoundingClientRect().top;
+                            const elementRect = nextStep.getBoundingClientRect().top;
+                            const elementPosition = elementRect - bodyRect;
+                            const offsetPosition = elementPosition - offset;
+                            window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+                        }
+                        
+                        // 若解鎖地圖區域
+                        if(nextStepId === 'map-interactive-area') {
+                            setTimeout(() => { 
+                                initMap(); 
+                                setTimeout(() => {
+                                    if(map) map.invalidateSize();
+                                    showSEZs();
+                                }, 150); 
+                            }, 400);
+                        }
+
+                        // 若解鎖結算區域，觸發數值飆升動畫
+                        if(nextStepId === 'stage4') {
+                            setTimeout(() => { 
+                                animateFinalBars();
+                            }, 400);
+                        }
+                    }, 800);
+                }
+            } else {
+                feedbackBox.classList.add('bg-red-100', 'text-red-800', 'border', 'border-red-300');
+                feedbackBox.innerHTML = `<i class="fa-solid fa-xmark mr-1 text-red-600"></i> <span class="font-medium">決策失敗，請再試一次。</span>`;
+                setTimeout(() => {
+                    buttons.forEach(btn => btn.disabled = false);
+                    buttonElem.classList.remove('wrong');
+                    feedbackBox.classList.add('hidden');
+                }, 2000);
+            }
+        }
+
+        /* =========================================
+           互動式切換思想 (階段 1)
+           ========================================= */
+        function toggleIdeology(btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>思想轉變中...';
+            
+            document.getElementById('idea-1').classList.replace('bg-slate-500', 'bg-slate-300');
+            document.getElementById('idea-1').classList.add('opacity-50', 'scale-95');
+            document.getElementById('idea-2').classList.replace('bg-slate-500', 'bg-slate-300');
+            document.getElementById('idea-2').classList.add('opacity-50', 'scale-95');
+
+            setTimeout(() => {
+                document.getElementById('idea-3').classList.add('turned-on');
+                document.getElementById('idea-4').classList.add('turned-on');
+                
+                document.getElementById('ideology-feedback').classList.remove('hidden');
+                btn.style.display = 'none';
+
+                setTimeout(() => {
+                    document.getElementById('stage2').classList.remove('step-hidden');
+                    document.getElementById('stage2').classList.add('step-visible');
+                    document.getElementById('stage2').scrollIntoView({behavior: 'smooth', block: 'start'});
+                }, 1500);
+
+            }, 1000);
+        }
+
+        /* =========================================
+           藍圖展開與互動邏輯
+           ========================================= */
+        function showBlueprint() {
+            document.getElementById('blueprint-content').classList.remove('hidden');
+            document.getElementById('blueprint-content').classList.add('animate__animated', 'animate__zoomIn');
+        }
+
+        function fillBpBlank(word, btnElem) {
+            const blanks = document.querySelectorAll('.bp-blank');
+            for (let b of blanks) {
+                if (!b.innerText) {
+                    b.innerText = word;
+                    b.dataset.sourceId = btnElem.id;
+                    btnElem.style.display = 'none';
+                    b.classList.add('bg-blue-100', 'border-blue-500', 'text-blue-800');
+                    b.classList.remove('bg-fef2f2', 'border-red-500', 'text-red-700');
+                    checkBlueprintComplete();
+                    break;
+                }
+            }
+        }
+
+        function returnBpWord(blankElem) {
+            if (blankElem.innerText) {
+                const btnId = blankElem.dataset.sourceId;
+                if (btnId && document.getElementById(btnId)) {
+                    document.getElementById(btnId).style.display = 'inline-block';
+                }
+                blankElem.innerText = '';
+                blankElem.removeAttribute('data-sourceId');
+                blankElem.classList.remove('bg-blue-100', 'border-blue-500', 'text-blue-800', 'bg-green-200', 'border-green-600', 'text-green-900', 'bg-red-200', 'border-red-600', 'text-red-900');
+                blankElem.classList.add('bg-fef2f2', 'border-red-500', 'text-red-700');
+                checkBlueprintComplete();
+            }
+        }
+
+        function checkBlueprintComplete() {
+            const blanks = document.querySelectorAll('.bp-blank');
+            let filledCount = 0;
+            blanks.forEach(b => { if(b.innerText) filledCount++; });
+            const btn = document.getElementById('bp-submit-btn');
+            if (filledCount === blanks.length) {
+                btn.disabled = false;
+                btn.classList.remove('bg-slate-400', 'cursor-not-allowed');
+                btn.classList.add('bg-green-500', 'hover:bg-green-600', 'cursor-pointer', 'shadow-md');
+                btn.innerText = '驗證藍圖並執行';
+            } else {
+                btn.disabled = true;
+                btn.classList.add('bg-slate-400', 'cursor-not-allowed');
+                btn.classList.remove('bg-green-500', 'hover:bg-green-600', 'cursor-pointer', 'shadow-md');
+                btn.innerText = '請先完成藍圖填寫';
+            }
+        }
+
+        function checkBlueprint() {
+            const blanks = document.querySelectorAll('.bp-blank');
+            let allCorrect = true;
+            blanks.forEach(b => {
+                if (b.innerText === b.dataset.ans) {
+                    b.classList.remove('bg-blue-100', 'border-blue-500', 'text-blue-800', 'bg-red-200', 'border-red-600', 'text-red-900');
+                    b.classList.add('bg-green-200', 'border-green-600', 'text-green-900');
+                } else {
+                    b.classList.remove('bg-blue-100', 'border-blue-500', 'text-blue-800', 'bg-green-200', 'border-green-600', 'text-green-900');
+                    b.classList.add('bg-red-200', 'border-red-600', 'text-red-900');
+                    allCorrect = false;
+                }
+            });
+            
+            if (allCorrect) {
+                const btn = document.getElementById('bp-submit-btn');
+                btn.disabled = true;
+                btn.classList.replace('bg-green-500', 'bg-yellow-500');
+                btn.classList.remove('hover:bg-green-600', 'cursor-pointer');
+                btn.innerHTML = '<i class="fa-solid fa-check-circle mr-2"></i>藍圖確立！進入執行階段';
+                setTimeout(() => {
+                    unlockStage3();
+                }, 800);
+            }
+        }
+
+        function unlockStage3() {
+            document.getElementById('stage3').classList.remove('step-hidden');
+            document.getElementById('stage3').classList.add('step-visible');
+            document.getElementById('stage3').scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+
+        function unlockEnterprise() {
+             document.getElementById('enterprise-section').classList.remove('step-hidden');
+             document.getElementById('enterprise-section').classList.add('step-visible');
+             document.getElementById('enterprise-section').scrollIntoView({behavior: 'smooth', block: 'center'});
+        }
+
+        /* =========================================
+           契約蓋手印互動（兼容手機觸控）
+           ========================================= */
+        let prints = 0;
+        function stampFingerprint(e) {
+            if(prints >= 3) return;
+            
+            const paper = document.getElementById('contract-paper');
+            const rect = paper.getBoundingClientRect();
+            
+            let clientX = e.clientX || (e.touches && e.touches[0].clientX) || rect.left + rect.width / 2;
+            let clientY = e.clientY || (e.touches && e.touches[0].clientY) || rect.top + rect.height / 2;
+            
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            const printIcon = document.createElement('i');
+            printIcon.className = 'fa-solid fa-fingerprint fingerprint';
+            printIcon.style.left = x + 'px';
+            printIcon.style.top = y + 'px';
+            printIcon.style.transform = `translate(-50%, -50%) rotate(${Math.random()*45 - 20}deg)`;
+            
+            paper.appendChild(printIcon);
+            prints++;
+
+            const hint = document.getElementById('stamp-hint');
+            if(prints < 3) {
+                hint.innerText = `(還需蓋印 ${3 - prints} 次...)`;
+            } else {
+                hint.innerText = `(契約已生效！)`;
+                hint.classList.remove('animate-pulse', 'text-red-600');
+                hint.classList.add('text-green-600');
+                
+                document.getElementById('rural-result').classList.remove('hidden');
+            }
+        }
+
+        /* =========================================
+           Leaflet 地圖控制邏輯
+           ========================================= */
+        let map;
+        let mapInitialized = false;
+        let layerGroup1980;
+        let layerGroup1984;
+
+        function initMap() {
+            if(mapInitialized) return;
+            try {
+                map = L.map('map').setView([26.0, 115.0], 5);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(map);
+
+                const icon1980 = L.divIcon({className: 'custom-div-icon', html: "<div style='background-color:#ef4444;width:16px;height:16px;border-radius:50%;border:3px solid white;box-shadow:0 0 8px rgba(0,0,0,0.6);'></div>", iconSize: [16, 16]});
+                layerGroup1980 = L.layerGroup([
+                    L.marker([22.54, 114.05], {icon: icon1980}).bindPopup('<b>深圳</b> (1980)'),
+                    L.marker([22.27, 113.57], {icon: icon1980}).bindPopup('<b>珠海</b> (1980)'),
+                    L.marker([23.35, 116.68], {icon: icon1980}).bindPopup('<b>汕頭</b> (1980)'),
+                    L.marker([24.47, 118.08], {icon: icon1980}).bindPopup('<b>廈門</b> (1980)')
+                ]);
+
+                const icon1984 = L.divIcon({className: 'custom-div-icon', html: "<div style='background-color:#3b82f6;width:12px;height:12px;border-radius:50%;border:2px solid white;'></div>", iconSize: [12, 12]});
+                layerGroup1984 = L.layerGroup([
+                    L.marker([38.91, 121.60], {icon: icon1984}), L.marker([39.90, 119.58], {icon: icon1984}),
+                    L.marker([39.08, 117.20], {icon: icon1984}), L.marker([37.53, 121.39], {icon: icon1984}),
+                    L.marker([36.06, 120.38], {icon: icon1984}), L.marker([34.59, 119.11], {icon: icon1984}),
+                    L.marker([31.98, 120.89], {icon: icon1984}), L.marker([31.23, 121.47], {icon: icon1984}),
+                    L.marker([29.86, 121.54], {icon: icon1984}), L.marker([27.99, 120.69], {icon: icon1984}),
+                    L.marker([26.07, 119.29], {icon: icon1984}), L.marker([23.12, 113.26], {icon: icon1984}),
+                    L.marker([21.27, 110.35], {icon: icon1984}), L.marker([21.48, 109.11], {icon: icon1984})
+                ]);
+
+                mapInitialized = true;
+            } catch (e) {
+                console.error("Map initialization failed", e);
+            }
+        }
+
+        function showSEZs() {
+            if(!mapInitialized) return;
+            map.removeLayer(layerGroup1984);
+            layerGroup1980.addTo(map);
+            map.flyToBounds([[21.0, 112.0], [25.5, 119.5]], {duration: 1.5});
+            updateNeed('bar-eco', 40); 
+        }
+
+        function showCoastalCities() {
+            if(!mapInitialized) return;
+            layerGroup1980.addTo(map); 
+            layerGroup1984.addTo(map);
+            map.flyToBounds([[20.0, 108.0], [41.0, 123.0]], {duration: 1.5});
+            updateNeed('bar-job', 80);
+        }
+
+        /* =========================================
+           終極小測邏輯 (拖放填空)
+           ========================================= */
+        const words = [
+            "票證時代", "知青", "文化大革命", "實事求是", "鄧小平", 
+            "四個現代化", "家庭聯產承包責任制", "多勞多得", "鄉鎮企業", 
+            "鐵飯碗", "國營企業", "個體戶", "社會主義市場經濟", "貓論", "先富論",
+            "深圳", "珠海", "汕頭", "廈門", "經濟特區", "沿海城市",
+            "外資", "南巡", "世界貿易組織", "世界工廠", "小康", "貪污", "貧富懸殊", "環境污染"
+        ];
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const bankBox = document.getElementById('word-bank');
+            const shuffledWords = shuffle([...words]);
+            
+            shuffledWords.forEach((word, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'word-btn text-sm';
+                btn.innerText = word;
+                btn.id = 'word-btn-' + index;
+                btn.onclick = function() { fillBlank(word, this.id); };
+                bankBox.appendChild(btn);
+            });
+        });
+
+        function fillBlank(word, btnId) {
+            const blanks = document.querySelectorAll('.blank-space');
+            for (let b of blanks) {
+                if (!b.innerText) {
+                    b.innerText = word;
+                    b.dataset.sourceBtn = btnId;
+                    document.getElementById(btnId).style.display = 'none';
+                    b.classList.add('bg-blue-200');
+                    b.classList.remove('bg-eff6ff');
+                    break;
+                }
+            }
+        }
+
+        function returnWord(blankElem) {
+            if (blankElem.innerText) {
+                const btnId = blankElem.dataset.sourceBtn;
+                if (btnId && document.getElementById(btnId)) {
+                    document.getElementById(btnId).style.display = 'inline-block';
+                }
+                blankElem.innerText = '';
+                blankElem.removeAttribute('data-sourceBtn');
+                blankElem.classList.remove('bg-blue-200', 'bg-green-200', 'bg-red-200');
+                blankElem.style.borderBottomColor = '#60a5fa'; 
+            }
+        }
+
+        function checkFinalQuiz() {
+            const blanks = document.querySelectorAll('.blank-space');
+            let allCorrect = true;
+            let groupData = {};
+
+            blanks.forEach(b => {
+                b.classList.remove('bg-green-200', 'bg-red-200');
+                const ans = b.dataset.answer;
+                const group = b.dataset.group;
+                const val = b.innerText;
+
+                if (!val) allCorrect = false;
+
+                if (group) {
+                    if (!groupData[group]) groupData[group] = { expected: [], actual: [], elements: [] };
+                    groupData[group].expected.push(ans);
+                    groupData[group].actual.push(val);
+                    groupData[group].elements.push(b);
+                } else {
+                    if (val === ans) {
+                        b.classList.add('bg-green-200');
+                        b.style.borderBottomColor = '#16a34a';
+                    } else if (val) {
+                        b.classList.add('bg-red-200');
+                        b.style.borderBottomColor = '#dc2626';
+                        allCorrect = false;
+                    }
+                }
+            });
+
+            // 處理無順序要求的群組 (例如四個特區)
+            for (let g in groupData) {
+                let data = groupData[g];
+                let sortedExpected = [...data.expected].sort();
+                let sortedActual = [...data.actual].sort();
+                let isGroupCorrect = JSON.stringify(sortedExpected) === JSON.stringify(sortedActual);
+
+                data.elements.forEach(b => {
+                    if(!b.innerText) return;
+                    if (isGroupCorrect) {
+                        b.classList.add('bg-green-200');
+                        b.style.borderBottomColor = '#16a34a';
+                    } else {
+                        if (data.expected.includes(b.innerText)) {
+                            b.classList.add('bg-green-200');
+                            b.style.borderBottomColor = '#16a34a';
+                        } else {
+                            b.classList.add('bg-red-200');
+                            b.style.borderBottomColor = '#dc2626';
+                        }
+                        if(!isGroupCorrect) allCorrect = false;
+                    }
+                });
+            }
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.remove('hidden');
+
+            let finalCorrectCount = 0;
+            blanks.forEach(b => {
+                if (b.classList.contains('bg-green-200')) {
+                    finalCorrectCount++;
+                }
+            });
+
+            if (allCorrect) {
+                feedback.className = 'mt-4 p-3 rounded-lg border font-bold text-center bg-green-100 text-green-800 border-green-300';
+                feedback.innerHTML = `<i class="fa-solid fa-circle-check mr-2"></i> 存檔驗證成功！答對題數：${finalCorrectCount} / ${blanks.length}`;
+                setTimeout(() => { document.getElementById('success-modal').classList.remove('hidden'); }, 1500);
+            } else {
+                feedback.className = 'mt-4 p-3 rounded-lg border font-bold text-center bg-red-100 text-red-800 border-red-300';
+                feedback.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-2"></i> 存檔損毀，部分檔案錯漏。答對題數：${finalCorrectCount} / ${blanks.length}。紅色底線代表錯誤，點擊可撤回重新填寫。`;
+            }
+        }
+    </script>
+</body>
+</html>
